@@ -1,0 +1,1633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TikTok Monetization Diagnostic Framework</title>
+  <meta name="description" content="A client-side diagnostic app to identify a creator's best-fit TikTok monetization program combinations, detect misfit patterns, and generate a training roadmap." />
+  <style>
+    :root{
+      --bg0:#07150f;
+      --bg1:#0b2218;
+      --card:#0f2c20;
+      --card2:#0c241a;
+      --text:#e9f5ee;
+      --muted:#b8d8c7;
+      --line:rgba(233,245,238,.12);
+      --accent:#2ee59d;
+      --accent2:#7cf7c2;
+      --warn:#ffcc66;
+      --bad:#ff6b6b;
+      --good:#54f0a2;
+      --shadow: 0 18px 50px rgba(0,0,0,.35);
+      --radius:18px;
+      --radius2:14px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: var(--sans);
+      color: var(--text);
+      background:
+        radial-gradient(1200px 800px at 12% 10%, rgba(46,229,157,.18), transparent 55%),
+        radial-gradient(900px 700px at 85% 20%, rgba(124,247,194,.12), transparent 55%),
+        radial-gradient(1000px 800px at 55% 92%, rgba(46,229,157,.10), transparent 55%),
+        linear-gradient(180deg, var(--bg0), #040c08 70%, #030705);
+      min-height:100vh;
+      padding:22px;
+    }
+    .wrap{
+      max-width:1200px;
+      margin:0 auto;
+    }
+    header{
+      display:flex;
+      gap:16px;
+      align-items:flex-start;
+      justify-content:space-between;
+      margin-bottom:18px;
+    }
+    .brand{
+      display:flex;
+      gap:14px;
+      align-items:center;
+    }
+    .logo{
+      width:46px;height:46px;border-radius:14px;
+      background:
+        radial-gradient(18px 18px at 30% 30%, rgba(255,255,255,.15), transparent 60%),
+        linear-gradient(135deg, rgba(46,229,157,.9), rgba(124,247,194,.45));
+      box-shadow: 0 10px 30px rgba(46,229,157,.18);
+      border:1px solid rgba(255,255,255,.10);
+    }
+    .title h1{
+      margin:0;
+      font-size:20px;
+      letter-spacing:.2px;
+      line-height:1.2;
+    }
+    .title p{
+      margin:6px 0 0 0;
+      color: var(--muted);
+      font-size:13px;
+      line-height:1.45;
+      max-width:720px;
+    }
+    .topActions{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      justify-content:flex-end;
+      align-items:center;
+      margin-top:2px;
+    }
+    .btn{
+      appearance:none;
+      border:none;
+      cursor:pointer;
+      color: var(--text);
+      background: rgba(255,255,255,.08);
+      border:1px solid rgba(255,255,255,.12);
+      padding:10px 12px;
+      border-radius:14px;
+      font-weight:700;
+      font-size:12px;
+      letter-spacing:.2px;
+      transition:transform .08s ease, background .2s ease, border-color .2s ease;
+      display:inline-flex;
+      gap:8px;
+      align-items:center;
+      white-space:nowrap;
+      user-select:none;
+    }
+    .btn:hover{ background: rgba(255,255,255,.11); border-color: rgba(255,255,255,.18); }
+    .btn:active{ transform: translateY(1px) scale(.99); }
+    .btnPrimary{
+      background: linear-gradient(135deg, rgba(46,229,157,.95), rgba(124,247,194,.6));
+      color:#062014;
+      border-color: rgba(124,247,194,.55);
+      box-shadow: 0 14px 40px rgba(46,229,157,.20);
+    }
+    .btnPrimary:hover{ filter:brightness(1.03); }
+    .btnDanger{
+      background: rgba(255,107,107,.12);
+      border-color: rgba(255,107,107,.25);
+      color: #ffecec;
+    }
+    .btnGhost{
+      background: transparent;
+      border-color: rgba(255,255,255,.16);
+    }
+    .pill{
+      font-size:11px;
+      font-weight:800;
+      padding:4px 10px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06);
+      color: var(--muted);
+    }
+    .grid{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:14px;
+    }
+    @media (max-width: 980px){
+      .grid{ grid-template-columns:1fr; }
+      header{ flex-direction:column; }
+      .topActions{ justify-content:flex-start; }
+    }
+    .card{
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.035));
+      border:1px solid rgba(255,255,255,.12);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .cardHd{
+      padding:14px 16px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      border-bottom:1px solid var(--line);
+      background:
+        radial-gradient(450px 220px at 15% 10%, rgba(46,229,157,.12), transparent 60%),
+        linear-gradient(180deg, rgba(11,34,24,.8), rgba(7,21,15,.25));
+    }
+    .cardHd h2{
+      margin:0;
+      font-size:14px;
+      letter-spacing:.25px;
+    }
+    .cardHd .sub{
+      margin:0;
+      color: var(--muted);
+      font-size:12px;
+      line-height:1.35;
+    }
+    .cardBd{ padding:16px; }
+    .formRow{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:12px;
+      margin-bottom:12px;
+    }
+    @media (max-width:560px){
+      .formRow{ grid-template-columns:1fr; }
+    }
+    .field{
+      display:flex;
+      flex-direction:column;
+      gap:7px;
+    }
+    .field label{
+      font-size:12px;
+      color: var(--muted);
+      font-weight:800;
+      letter-spacing:.2px;
+    }
+    select, input[type="number"], input[type="text"]{
+      width:100%;
+      padding:11px 12px;
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(6,16,11,.55);
+      color: var(--text);
+      outline:none;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,.25);
+    }
+    select:focus, input:focus{
+      border-color: rgba(124,247,194,.55);
+      box-shadow: 0 0 0 3px rgba(46,229,157,.18);
+    }
+    .hint{
+      color: var(--muted);
+      font-size:12px;
+      line-height:1.5;
+      margin-top:8px;
+      border:1px dashed rgba(255,255,255,.14);
+      border-radius:14px;
+      padding:10px 12px;
+      background: rgba(255,255,255,.04);
+    }
+    .sectionTitle{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      margin:16px 0 10px 0;
+      gap:10px;
+    }
+    .sectionTitle h3{
+      margin:0;
+      font-size:13px;
+      letter-spacing:.25px;
+    }
+    .sectionTitle .mini{
+      font-size:11px;
+      color: var(--muted);
+      font-weight:800;
+    }
+    .chips{
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+    }
+    .chip{
+      flex: 1 1 240px;
+      min-width: 240px;
+      border-radius: 16px;
+      background: rgba(255,255,255,.045);
+      border:1px solid rgba(255,255,255,.12);
+      padding:12px 12px 10px 12px;
+      display:flex;
+      gap:10px;
+      align-items:flex-start;
+      transition: transform .08s ease, border-color .2s ease, background .2s ease;
+    }
+    .chip:hover{
+      transform: translateY(-1px);
+      border-color: rgba(124,247,194,.30);
+      background: rgba(255,255,255,.06);
+    }
+    .chip input{ margin-top:2px; }
+    .chip b{
+      display:block;
+      font-size:12px;
+      letter-spacing:.2px;
+      margin-bottom:4px;
+    }
+    .chip span{
+      display:block;
+      font-size:12px;
+      color: var(--muted);
+      line-height:1.35;
+    }
+    .badges{
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+      margin-top:8px;
+    }
+    .badge{
+      font-size:11px;
+      font-weight:900;
+      padding:4px 9px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.05);
+      color: var(--muted);
+    }
+    .badge.good{
+      border-color: rgba(84,240,162,.35);
+      background: rgba(84,240,162,.10);
+      color: #caffea;
+    }
+    .badge.warn{
+      border-color: rgba(255,204,102,.40);
+      background: rgba(255,204,102,.10);
+      color: #ffe9b9;
+    }
+    .badge.bad{
+      border-color: rgba(255,107,107,.45);
+      background: rgba(255,107,107,.12);
+      color: #ffd3d3;
+    }
+
+    .resultsGrid{
+      display:grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap:14px;
+    }
+    @media (max-width:980px){
+      .resultsGrid{ grid-template-columns:1fr; }
+    }
+
+    .kpiRow{
+      display:grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap:10px;
+      margin-bottom:12px;
+    }
+    @media (max-width:980px){
+      .kpiRow{ grid-template-columns: repeat(2, 1fr); }
+    }
+    .kpi{
+      border-radius: 16px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.045);
+      padding:12px;
+      position:relative;
+      overflow:hidden;
+    }
+    .kpi:before{
+      content:"";
+      position:absolute;
+      inset:-30px -30px auto auto;
+      width:120px;height:120px;
+      background: radial-gradient(circle at 30% 30%, rgba(46,229,157,.20), transparent 62%);
+      transform: rotate(12deg);
+    }
+    .kpi .lbl{
+      font-size:11px;
+      color: var(--muted);
+      font-weight:900;
+      letter-spacing:.25px;
+      margin-bottom:6px;
+      position:relative;
+      z-index:1;
+    }
+    .kpi .val{
+      font-size:18px;
+      font-weight:1000;
+      letter-spacing:.2px;
+      position:relative;
+      z-index:1;
+    }
+    .kpi .sub{
+      margin-top:6px;
+      font-size:11px;
+      color: var(--muted);
+      position:relative;
+      z-index:1;
+    }
+
+    .bar{
+      height:10px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.35);
+      overflow:hidden;
+      margin-top:10px;
+    }
+    .bar > i{
+      display:block;
+      height:100%;
+      width: 0%;
+      background: linear-gradient(90deg, rgba(46,229,157,.95), rgba(124,247,194,.55));
+      border-radius:999px;
+      transition: width .55s ease;
+    }
+
+    .stack{
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+    }
+
+    .panel{
+      border-radius: var(--radius);
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.045);
+      padding:14px;
+    }
+    .panel h4{
+      margin:0 0 8px 0;
+      font-size:13px;
+      letter-spacing:.2px;
+    }
+    .panel p{
+      margin:0;
+      color: var(--muted);
+      font-size:12px;
+      line-height:1.6;
+    }
+    .list{
+      margin:10px 0 0 0;
+      padding-left:18px;
+      color: var(--muted);
+      font-size:12px;
+      line-height:1.6;
+    }
+    .list li{ margin:6px 0; }
+    .mono{
+      font-family: var(--mono);
+      font-size:11.5px;
+      line-height:1.6;
+      color:#d9ffe9;
+      background: rgba(0,0,0,.35);
+      border:1px solid rgba(255,255,255,.12);
+      border-radius: 14px;
+      padding:12px;
+      white-space:pre-wrap;
+      word-break:break-word;
+    }
+    .rowBtns{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-top:10px;
+    }
+    .small{
+      font-size:11px;
+      padding:9px 10px;
+      border-radius: 12px;
+    }
+    .toast{
+      position:fixed;
+      left:50%;
+      bottom:18px;
+      transform: translateX(-50%);
+      background: rgba(10,30,21,.92);
+      border:1px solid rgba(255,255,255,.16);
+      color: var(--text);
+      padding:10px 12px;
+      border-radius: 14px;
+      box-shadow: 0 16px 45px rgba(0,0,0,.35);
+      opacity:0;
+      pointer-events:none;
+      transition: opacity .2s ease, transform .2s ease;
+      font-size:12px;
+      display:flex;
+      gap:10px;
+      align-items:center;
+    }
+    .toast.show{ opacity:1; transform: translateX(-50%) translateY(-2px); }
+    .divider{
+      height:1px;
+      background: var(--line);
+      margin:14px 0;
+    }
+
+    .note{
+      font-size:12px;
+      color: var(--muted);
+      line-height:1.6;
+      margin-top:8px;
+    }
+
+    .inlineWarn{
+      border-left:4px solid rgba(255,204,102,.75);
+      background: rgba(255,204,102,.08);
+      border-radius: 14px;
+      padding:10px 12px;
+      color:#ffe9b9;
+      border:1px solid rgba(255,204,102,.25);
+      margin-top:10px;
+      font-size:12px;
+      line-height:1.55;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div class="title">
+          <h1>TikTok Monetization Diagnostic Framework</h1>
+          <p>
+            Identify your best-fit monetization pathway, detect program misfits, and generate a training roadmap.
+            <span class="pill">Client-side • No login • No tracking</span>
+          </p>
+        </div>
+      </div>
+      <div class="topActions">
+        <button class="btn btnGhost" id="btnLoadExample" title="Auto-fill a sample profile">Load Sample</button>
+        <button class="btn" id="btnExport">Copy Report</button>
+        <button class="btn btnPrimary" id="btnRun">Run Diagnostic</button>
+        <button class="btn btnDanger" id="btnClear" title="Clear inputs + results">Clear Data</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- INPUTS -->
+      <section class="card" aria-label="Inputs">
+        <div class="cardHd">
+          <div>
+            <h2>1) Creator Profile Inputs</h2>
+            <p class="sub">Tell the app who the creator is and what outcome they want. The diagnostic engine produces fit + misfit alerts.</p>
+          </div>
+          <span class="pill" id="lastRun">Not run yet</span>
+        </div>
+        <div class="cardBd">
+          <div class="formRow">
+            <div class="field">
+              <label for="country">Country Model</label>
+              <select id="country">
+                <option value="US">United States (USA Model)</option>
+                <option value="UK">United Kingdom (UK Model)</option>
+                <option value="MY">Malaysia (MY Model)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="goal">Primary Financial Outcome</label>
+              <select id="goal">
+                <option value="quick_cash">Quick Cash Flow (monthly income fast)</option>
+                <option value="steady_income">Steady Income (predictable monthly)</option>
+                <option value="scale_10k">Scale to $10K+ (systems + leverage)</option>
+                <option value="high_ticket">High-Ticket Authority (clients/consulting)</option>
+                <option value="commerce">Commerce Dominance (products + demos)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="formRow">
+            <div class="field">
+              <label for="identity">Creator Identity Type</label>
+              <select id="identity">
+                <option value="exposure">Exposure-Seeker (virality + audience)</option>
+                <option value="operator">Cash Flow Operator (needs income now)</option>
+                <option value="builder">Digital Asset Builder (IP + products)</option>
+                <option value="authority">Authority Positioner (coach/expert)</option>
+                <option value="commerce">Hybrid Commerce Influencer (sell + demo)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="time">Weekly Time Available</label>
+              <select id="time">
+                <option value="low">Low (1–5 hrs/week)</option>
+                <option value="med">Medium (6–12 hrs/week)</option>
+                <option value="high">High (13–25 hrs/week)</option>
+                <option value="very_high">Very High (26+ hrs/week)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="formRow">
+            <div class="field">
+              <label for="followers">Followers (approx.)</label>
+              <input type="number" id="followers" min="0" step="100" placeholder="e.g., 25000">
+            </div>
+            <div class="field">
+              <label for="views">Monthly Views (approx.)</label>
+              <input type="number" id="views" min="0" step="1000" placeholder="e.g., 500000">
+            </div>
+          </div>
+
+          <div class="formRow">
+            <div class="field">
+              <label for="niche">Primary Niche</label>
+              <select id="niche">
+                <option value="business">Business / Entrepreneurship</option>
+                <option value="finance">Finance / Investing</option>
+                <option value="education">Education / How-to</option>
+                <option value="health">Health / Wellness</option>
+                <option value="beauty">Beauty / Style</option>
+                <option value="food">Food / Cooking</option>
+                <option value="faith">Faith / Lifestyle</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="risk">Risk Tolerance</label>
+              <select id="risk">
+                <option value="low">Low (predictable income preferred)</option>
+                <option value="med">Medium (balanced)</option>
+                <option value="high">High (willing to ride volatility)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="sectionTitle">
+            <h3>2) Current Monetization Programs (select all that apply)</h3>
+            <div class="mini">Your current stack is how we detect fit/misfit.</div>
+          </div>
+
+          <div class="chips" role="group" aria-label="Program selection">
+            <label class="chip">
+              <input type="checkbox" id="p_rewards">
+              <div>
+                <b>Creator Rewards</b>
+                <span>Platform payouts tied to views. Volatile but easy to start.</span>
+                <div class="badges">
+                  <span class="badge warn">Low control</span>
+                  <span class="badge warn">High volatility</span>
+                </div>
+              </div>
+            </label>
+
+            <label class="chip">
+              <input type="checkbox" id="p_live">
+              <div>
+                <b>LIVE Gifts</b>
+                <span>Viewer gifts/tips during LIVE. Works best with charisma + consistency.</span>
+                <div class="badges">
+                  <span class="badge warn">Medium control</span>
+                  <span class="badge warn">Volatile</span>
+                </div>
+              </div>
+            </label>
+
+            <label class="chip">
+              <input type="checkbox" id="p_shop">
+              <div>
+                <b>TikTok Shop</b>
+                <span>Sell own products or affiliate. Strong with demos/reviews.</span>
+                <div class="badges">
+                  <span class="badge good">High upside</span>
+                  <span class="badge">Execution-heavy</span>
+                </div>
+              </div>
+            </label>
+
+            <label class="chip">
+              <input type="checkbox" id="p_sponsor">
+              <div>
+                <b>Brand Sponsorships</b>
+                <span>Paid campaigns. Requires pitching or inbound.</span>
+                <div class="badges">
+                  <span class="badge good">Scalable</span>
+                  <span class="badge">Negotiation</span>
+                </div>
+              </div>
+            </label>
+
+            <label class="chip">
+              <input type="checkbox" id="p_ugc">
+              <div>
+                <b>UGC for Brands</b>
+                <span>Create content for brands (often off-platform). More control, faster cash flow.</span>
+                <div class="badges">
+                  <span class="badge good">High control</span>
+                  <span class="badge good">Lower volatility</span>
+                </div>
+              </div>
+            </label>
+
+            <label class="chip">
+              <input type="checkbox" id="p_digital">
+              <div>
+                <b>Digital Products</b>
+                <span>Sell templates, ebooks, courses, apps. Highest leverage and control.</span>
+                <div class="badges">
+                  <span class="badge good">Very high leverage</span>
+                  <span class="badge good">Low volatility</span>
+                </div>
+              </div>
+            </label>
+
+            <label class="chip">
+              <input type="checkbox" id="p_email">
+              <div>
+                <b>Email Funnel</b>
+                <span>Capture emails + automate conversion. Converts attention into ownership.</span>
+                <div class="badges">
+                  <span class="badge good">Sovereign</span>
+                  <span class="badge good">Retention</span>
+                </div>
+              </div>
+            </label>
+
+            <label class="chip">
+              <input type="checkbox" id="p_affiliate">
+              <div>
+                <b>Affiliate Links (off-platform)</b>
+                <span>Affiliate income via bio links. Strong with trust + recommendations.</span>
+                <div class="badges">
+                  <span class="badge">Medium control</span>
+                  <span class="badge warn">Dependent on offers</span>
+                </div>
+              </div>
+            </label>
+
+            <label class="chip">
+              <input type="checkbox" id="p_services">
+              <div>
+                <b>Coaching / Services</b>
+                <span>Sell expertise. Highest price points but requires authority & delivery.</span>
+                <div class="badges">
+                  <span class="badge good">High ticket</span>
+                  <span class="badge">Fulfillment</span>
+                </div>
+              </div>
+            </label>
+          </div>
+
+          <div class="hint">
+            <b>How this works:</b> The app scores your stack across <b>Control</b>, <b>Stability</b>, <b>Scalability</b>, and <b>Fit</b> with your identity + goal.
+            It then outputs: recommended stack, misfit alerts, and a step-by-step training roadmap.
+          </div>
+        </div>
+      </section>
+
+      <!-- OUTPUTS -->
+      <section class="card" aria-label="Results">
+        <div class="cardHd">
+          <div>
+            <h2>3) Diagnostic Results</h2>
+            <p class="sub">Scores, archetype match, recommended program combinations, and training roadmap.</p>
+          </div>
+          <span class="pill" id="modelTag">Model: USA</span>
+        </div>
+        <div class="cardBd">
+          <div class="resultsGrid">
+            <div>
+              <div class="kpiRow" aria-label="Key metrics">
+                <div class="kpi">
+                  <div class="lbl">Fit Score</div>
+                  <div class="val" id="kpiFit">—</div>
+                  <div class="sub" id="kpiFitSub">Run diagnostic to score.</div>
+                  <div class="bar" aria-hidden="true"><i id="barFit"></i></div>
+                </div>
+                <div class="kpi">
+                  <div class="lbl">Control Score</div>
+                  <div class="val" id="kpiControl">—</div>
+                  <div class="sub">Ownership vs dependency</div>
+                  <div class="bar" aria-hidden="true"><i id="barControl"></i></div>
+                </div>
+                <div class="kpi">
+                  <div class="lbl">Stability Score</div>
+                  <div class="val" id="kpiStability">—</div>
+                  <div class="sub">Predictability of income</div>
+                  <div class="bar" aria-hidden="true"><i id="barStability"></i></div>
+                </div>
+                <div class="kpi">
+                  <div class="lbl">Scalability Score</div>
+                  <div class="val" id="kpiScale">—</div>
+                  <div class="sub">Ability to compound</div>
+                  <div class="bar" aria-hidden="true"><i id="barScale"></i></div>
+                </div>
+              </div>
+
+              <div class="panel">
+                <h4>Best-Fit Monetization Archetype</h4>
+                <p id="archSummary">—</p>
+                <div class="divider"></div>
+                <h4>Recommended Program Combination</h4>
+                <ul class="list" id="recStack"></ul>
+                <div class="divider"></div>
+                <h4>Misfit Alerts (if any)</h4>
+                <ul class="list" id="misfits"></ul>
+                <div id="noMisfit" class="note" style="display:none;">No major misfit signals detected. Your stack aligns well with your identity and goal.</div>
+              </div>
+
+              <div class="panel" style="margin-top:12px;">
+                <h4>Country Model Simulation (Monthly)</h4>
+                <p id="simSummary">—</p>
+                <div class="divider"></div>
+                <div class="mono" id="simTable">Run diagnostic to generate simulation.</div>
+                <div class="rowBtns">
+                  <button class="btn small" id="btnCopySim">Copy Simulation</button>
+                  <button class="btn small" id="btnCopyRoadmap">Copy Roadmap</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="stack">
+              <div class="panel">
+                <h4>Training Roadmap (Next 30 Days)</h4>
+                <p class="note">Built from your identity + goal + detected gaps. Use this as your TikTok monetization training plan.</p>
+                <div class="divider"></div>
+                <div class="mono" id="roadmap">Run diagnostic to generate a training plan.</div>
+              </div>
+
+              <div class="panel">
+                <h4>Offer & Funnel Notes</h4>
+                <p id="offerNotes">—</p>
+                <div class="inlineWarn" id="funnelWarn" style="display:none;"></div>
+              </div>
+
+              <div class="panel">
+                <h4>Exportable Report</h4>
+                <p class="note">One-click copy of the full output. Paste into Word, Google Docs, or Payhip.</p>
+                <div class="divider"></div>
+                <div class="rowBtns">
+                  <button class="btn small btnPrimary" id="btnCopyAll">Copy Full Report</button>
+                  <button class="btn small" id="btnSaveLocal">Save to Browser</button>
+                  <button class="btn small" id="btnLoadLocal">Load from Browser</button>
+                </div>
+                <p class="note" style="margin-top:10px;">
+                  Tip: Use <span class="pill">Save to Browser</span> to keep profiles without spreadsheets or logins.
+                </p>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">Copied.</div>
+
+  <script>
+    // -----------------------------
+    // Utilities
+    // -----------------------------
+    const $ = (id) => document.getElementById(id);
+    const nowStamp = () => {
+      const d = new Date();
+      const pad = n => String(n).padStart(2,'0');
+      return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    };
+    function clamp(n, min, max){ return Math.max(min, Math.min(max, n)); }
+    function pct(n){ return `${Math.round(n)}%`; }
+    function toast(msg){
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(()=>t.classList.remove("show"), 1300);
+    }
+    async function copyText(text){
+      try{
+        await navigator.clipboard.writeText(text);
+        toast("Copied to clipboard.");
+      }catch(e){
+        // fallback
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+        toast("Copied (fallback).");
+      }
+    }
+
+    // -----------------------------
+    // Program definitions
+    // -----------------------------
+    const PROGRAMS = {
+      rewards: { id:"p_rewards", label:"Creator Rewards", control:1, stability:1, scale:2, notes:"Platform pay tied to views; volatile." },
+      live:    { id:"p_live",    label:"LIVE Gifts",      control:2, stability:2, scale:2, notes:"Audience gifting; depends on LIVE consistency." },
+      shop:    { id:"p_shop",    label:"TikTok Shop",     control:3, stability:3, scale:4, notes:"Commerce engine; strong with demos." },
+      sponsor: { id:"p_sponsor", label:"Sponsorships",    control:3, stability:3, scale:4, notes:"Campaign income; negotiation + audience alignment." },
+      ugc:     { id:"p_ugc",     label:"UGC for Brands",  control:4, stability:4, scale:3, notes:"Service revenue; faster and steadier." },
+      digital: { id:"p_digital", label:"Digital Products",control:5, stability:5, scale:5, notes:"Highest leverage; requires offer craft." },
+      email:   { id:"p_email",   label:"Email Funnel",    control:5, stability:5, scale:5, notes:"Ownership channel; multiplies conversion." },
+      affiliate:{id:"p_affiliate",label:"Affiliate Links",control:3, stability:3, scale:3, notes:"Recommendation income; depends on offer + trust." },
+      services:{id:"p_services", label:"Coaching/Services",control:4, stability:4, scale:3, notes:"High-ticket potential; fulfillment load." }
+    };
+
+    function selectedPrograms(){
+      const sel = [];
+      Object.keys(PROGRAMS).forEach(k=>{
+        if($(PROGRAMS[k].id).checked) sel.push(k);
+      });
+      return sel;
+    }
+
+    // -----------------------------
+    // Archetype logic
+    // -----------------------------
+    const ARCHETYPES = {
+      exposure:{
+        name:"Exposure-Seeker",
+        best:["rewards","live","shop","affiliate"],
+        avoid:["services"], // not avoid entirely, but usually premature
+        note:"You win with volume + entertainment + consistency. Your risk is chasing algorithm spikes without building ownership."
+      },
+      operator:{
+        name:"Quick Cash Flow Operator",
+        best:["ugc","sponsor","affiliate","shop"],
+        avoid:["rewards"], // depends, but low reliability for urgent cash
+        note:"You win by converting skill into cash quickly (UGC + small deals). Your risk is staying service-only and never building leverage."
+      },
+      builder:{
+        name:"Digital Asset Builder",
+        best:["digital","email","affiliate","sponsor"],
+        avoid:["live"], // can work, but often distracts builders
+        note:"You win by building IP and funnels. Your risk is getting stuck in perfectionism or chasing tactics without a product ladder."
+      },
+      authority:{
+        name:"Authority Positioner",
+        best:["services","email","digital","sponsor"],
+        avoid:["live"], // can work, but if it reduces authority
+        note:"You win with trust, proof, and premium positioning. Your risk is diluting authority with random affiliate offers."
+      },
+      commerce:{
+        name:"Hybrid Commerce Influencer",
+        best:["shop","affiliate","sponsor","email"],
+        avoid:["rewards"],
+        note:"You win with product demos and buyer intent. Your risk is platform dependency if you don’t capture emails."
+      }
+    };
+
+    // -----------------------------
+    // Country simulation models
+    // (simple, transparent assumptions)
+    // -----------------------------
+    const COUNTRY = {
+      US:{ name:"USA", rpm_rewards:0.40, sponsorBase:1100, sponsorMultiplier:1.00, commerceMultiplier:1.00 },
+      UK:{ name:"UK",  rpm_rewards:0.30, sponsorBase:900,  sponsorMultiplier:0.85, commerceMultiplier:0.92 },
+      MY:{ name:"Malaysia", rpm_rewards:0.15, sponsorBase:500, sponsorMultiplier:0.55, commerceMultiplier:0.78 }
+    };
+
+    // Convert monthly views into estimated rewards payout:
+    // payout = (views/1000) * rpm
+    // Other streams estimate using engagement proxy = min(views, followers*30)/10000 as a rough "active audience units"
+    function simulateRevenue(countryKey, profile, sel){
+      const m = COUNTRY[countryKey];
+      const followers = profile.followers;
+      const views = profile.views;
+
+      const activeUnits = Math.max(1, Math.round(Math.min(views, followers*30)/10000)); // 10k units
+      const rewards = sel.includes("rewards") ? (views/1000)*m.rpm_rewards : 0;
+
+      // affiliate: activeUnits * $45 AOV * 1% conv * 10% commission, scaled by country
+      const affiliate = sel.includes("affiliate")
+        ? activeUnits * 45 * 0.01 * 0.10 * m.commerceMultiplier * 100
+        : 0;
+
+      // shop: activeUnits * $55 AOV * 0.8% conv * 12% margin/commission
+      const shop = sel.includes("shop")
+        ? activeUnits * 55 * 0.008 * 0.12 * m.commerceMultiplier * 100
+        : 0;
+
+      // sponsorships: base × tier by followers and views
+      const tier = followers >= 250000 ? 3.2 : followers >= 100000 ? 2.2 : followers >= 25000 ? 1.4 : 1.0;
+      const viewBoost = views >= 2000000 ? 1.8 : views >= 1000000 ? 1.4 : views >= 300000 ? 1.15 : 1.0;
+      const sponsorDeals = sel.includes("sponsor") ? Math.round(clamp(activeUnits/5, 1, 4)) : 0;
+      const sponsorship = sel.includes("sponsor") ? sponsorDeals * (m.sponsorBase * tier * viewBoost * m.sponsorMultiplier) : 0;
+
+      // UGC: depends on time and operator-like needs; base rate
+      const ugcDeals = sel.includes("ugc") ? Math.round(clamp(activeUnits/6, 1, 6)) : 0;
+      const ugcRate = countryKey === "US" ? 450 : countryKey === "UK" ? 380 : 250;
+      const ugc = sel.includes("ugc") ? ugcDeals * ugcRate : 0;
+
+      // services: depends on authority + funnel; estimate clients from activeUnits
+      const servicesClients = sel.includes("services") ? Math.round(clamp(activeUnits/8, 1, 10)) : 0;
+      const servicesTicket = profile.goal === "high_ticket" ? 1200 : 350;
+      const services = sel.includes("services") ? servicesClients * servicesTicket : 0;
+
+      // digital products: needs email to maximize; base conversion
+      const hasEmail = sel.includes("email");
+      const dpAOV = profile.goal === "scale_10k" ? 79 : 49;
+      const dpConv = hasEmail ? 0.012 : 0.004; // email triples conversion
+      const digital = sel.includes("digital") ? activeUnits * dpAOV * dpConv * 100 : 0;
+
+      // LIVE gifts: depends on exposure + time
+      const live = sel.includes("live") ? activeUnits * 22 * (profile.time === "very_high" ? 1.1 : profile.time === "high" ? 1.0 : profile.time === "med" ? 0.85 : 0.6) : 0;
+
+      const total = rewards + affiliate + shop + sponsorship + ugc + services + digital + live;
+
+      return {
+        country: m.name,
+        rewards, affiliate, shop, sponsorship, ugc, services, digital, live,
+        total
+      };
+    }
+
+    // -----------------------------
+    // Scoring + Misfit Detection
+    // -----------------------------
+    function computeScores(profile, sel){
+      // Base scores from selected programs
+      let control = 0, stability = 0, scale = 0;
+      sel.forEach(k=>{
+        const p = PROGRAMS[k];
+        control += p.control;
+        stability += p.stability;
+        scale += p.scale;
+      });
+
+      const maxPer = 5;
+      const maxScore = sel.length * maxPer || 1;
+      let controlPct = (control / maxScore) * 100;
+      let stabilityPct = (stability / maxScore) * 100;
+      let scalePct = (scale / maxScore) * 100;
+
+      // Identity + goal adjustments (fit)
+      const arch = ARCHETYPES[profile.identity];
+      let fit = 50;
+
+      // Reward alignment points for having best programs
+      const bestCount = arch.best.filter(x=>sel.includes(x)).length;
+      fit += bestCount * 10;
+
+      // Penalty for avoid programs
+      const avoidCount = arch.avoid.filter(x=>sel.includes(x)).length;
+      fit -= avoidCount * 10;
+
+      // Goal-based signals
+      if(profile.goal === "scale_10k"){
+        if(sel.includes("digital")) fit += 10; else fit -= 10;
+        if(sel.includes("email")) fit += 10; else fit -= 12;
+        if(sel.includes("rewards") && !sel.includes("email")) fit -= 6;
+      }
+      if(profile.goal === "quick_cash"){
+        if(sel.includes("ugc")) fit += 10;
+        if(sel.includes("services")) fit += 6;
+        if(sel.includes("rewards") && !sel.includes("ugc") && !sel.includes("services")) fit -= 12;
+      }
+      if(profile.goal === "high_ticket"){
+        if(sel.includes("services")) fit += 12; else fit -= 10;
+        if(sel.includes("email")) fit += 8; else fit -= 8;
+      }
+      if(profile.goal === "commerce"){
+        if(sel.includes("shop")) fit += 12; else fit -= 10;
+        if(sel.includes("email")) fit += 6; else fit -= 6;
+      }
+      if(profile.goal === "steady_income"){
+        // stability-focused
+        if(sel.includes("ugc")) fit += 8;
+        if(sel.includes("email")) fit += 6;
+        if(sel.includes("rewards")) fit -= 4;
+        if(sel.includes("live")) fit -= 4;
+      }
+
+      // Risk tolerance factor
+      if(profile.risk === "low"){
+        if(sel.includes("rewards")) fit -= 6;
+        if(sel.includes("live")) fit -= 6;
+        if(sel.includes("ugc")) fit += 6;
+        if(sel.includes("digital")) fit += 4;
+      }
+      if(profile.risk === "high"){
+        if(sel.includes("rewards")) fit += 3;
+        if(sel.includes("live")) fit += 3;
+      }
+
+      // Time constraint factor
+      if(profile.time === "low"){
+        if(sel.includes("live")) fit -= 6; // live demands time
+        if(sel.includes("shop")) fit -= 4; // product ops
+        if(sel.includes("ugc")) fit -= 2;
+        if(sel.includes("email")) fit += 2; // automation helps
+      }
+
+      // Normalize final
+      fit = clamp(fit, 0, 100);
+
+      // Normalize other scores
+      controlPct = clamp(controlPct, 0, 100);
+      stabilityPct = clamp(stabilityPct, 0, 100);
+      scalePct = clamp(scalePct, 0, 100);
+
+      return { fit, controlPct, stabilityPct, scalePct };
+    }
+
+    function misfitAlerts(profile, sel){
+      const alerts = [];
+
+      const hasEmail = sel.includes("email");
+      const hasDigital = sel.includes("digital");
+      const hasRewards = sel.includes("rewards");
+      const hasLive = sel.includes("live");
+      const hasShop = sel.includes("shop");
+      const hasAffiliate = sel.includes("affiliate");
+      const hasSponsor = sel.includes("sponsor");
+      const hasUGC = sel.includes("ugc");
+      const hasServices = sel.includes("services");
+
+      // Common misfits
+      if(hasRewards && !hasEmail && !hasDigital && !hasUGC && !hasServices){
+        alerts.push("Platform-only dependency: Creator Rewards without an owned offer or service channel tends to produce unstable income and burnout.");
+      }
+      if(profile.identity === "builder" && (hasLive || hasRewards) && !hasEmail){
+        alerts.push("Builder misfit: You’re using volatile platform monetization without ownership (email). This dilutes leverage and slows compounding.");
+      }
+      if(profile.identity === "authority" && hasLive && !hasEmail){
+        alerts.push("Authority misfit: LIVE-first without email capture can reduce premium positioning and makes revenue unpredictable.");
+      }
+      if(profile.goal === "scale_10k" && (!hasDigital || !hasEmail)){
+        alerts.push("Scale goal conflict: To reach $10K+ sustainably, you typically need a product ladder (digital) plus ownership channel (email).");
+      }
+      if(profile.goal === "commerce" && !hasShop){
+        alerts.push("Commerce goal conflict: Commerce dominance usually requires TikTok Shop and/or a product demo strategy.");
+      }
+      if((hasShop || hasAffiliate) && !hasEmail){
+        alerts.push("Missed compounding lever: Without email capture, you lose repeat sales, launches, and retargeting power.");
+      }
+      if(hasServices && profile.time === "low"){
+        alerts.push("Capacity mismatch: Coaching/services with very low weekly time can lead to delivery stress unless you productize or raise pricing.");
+      }
+      if(profile.goal === "steady_income" && (hasRewards || hasLive) && !hasUGC && !hasDigital){
+        alerts.push("Stability conflict: Rewards/LIVE are volatile. For steady income, add UGC (service cashflow) and/or digital + email (owned leverage).");
+      }
+      if(hasSponsor && profile.followers < 10000 && profile.views < 150000){
+        alerts.push("Sponsorship readiness: With a smaller base, focus on UGC (paid content creation) first while building inbound sponsorship traction.");
+      }
+
+      return alerts;
+    }
+
+    // -----------------------------
+    // Recommended stack builder
+    // -----------------------------
+    function recommendedStack(profile){
+      const arch = ARCHETYPES[profile.identity];
+      const base = [...arch.best];
+
+      // Goal-based boosts
+      if(profile.goal === "scale_10k"){
+        if(!base.includes("digital")) base.unshift("digital");
+        if(!base.includes("email")) base.unshift("email");
+      }
+      if(profile.goal === "quick_cash"){
+        if(!base.includes("ugc")) base.unshift("ugc");
+        if(!base.includes("services")) base.push("services");
+      }
+      if(profile.goal === "high_ticket"){
+        if(!base.includes("services")) base.unshift("services");
+        if(!base.includes("email")) base.unshift("email");
+      }
+      if(profile.goal === "commerce"){
+        if(!base.includes("shop")) base.unshift("shop");
+        if(!base.includes("email")) base.push("email");
+      }
+      if(profile.goal === "steady_income"){
+        if(!base.includes("ugc")) base.unshift("ugc");
+        if(!base.includes("email")) base.push("email");
+      }
+
+      // Time constraints: remove time-heavy if low
+      const timeLow = (profile.time === "low");
+      const timeMed = (profile.time === "med");
+      let cleaned = base.filter((p, idx) => base.indexOf(p) === idx); // unique
+      if(timeLow){
+        cleaned = cleaned.filter(p => p !== "live");
+      }
+      if(timeMed && profile.identity === "builder"){
+        // builders on med time: keep focus
+        cleaned = cleaned.filter(p => p !== "live");
+      }
+
+      // Ensure at least 3 items
+      if(cleaned.length < 3){
+        ["email","digital","affiliate","ugc","shop","sponsor"].forEach(p=>{
+          if(cleaned.length < 3 && !cleaned.includes(p)) cleaned.push(p);
+        });
+      }
+
+      // Keep stack concise
+      return cleaned.slice(0,5);
+    }
+
+    // -----------------------------
+    // Roadmap generator
+    // -----------------------------
+    function roadmap(profile, sel, rec, alerts){
+      const hasEmail = sel.includes("email");
+      const hasDigital = sel.includes("digital");
+      const hasUGC = sel.includes("ugc");
+      const hasShop = sel.includes("shop");
+      const hasServices = sel.includes("services");
+
+      const lines = [];
+      lines.push(`TikTok Monetization Training Roadmap (30 Days)`);
+      lines.push(`Profile: ${ARCHETYPES[profile.identity].name} • Goal: ${goalLabel(profile.goal)} • Model: ${COUNTRY[profile.country].name}`);
+      lines.push(`Generated: ${nowStamp()}`);
+      lines.push(`------------------------------------------------------------`);
+
+      // Week 1: Foundation
+      lines.push(`WEEK 1 — Clarify Offer + Content Pillars`);
+      lines.push(`1) Choose ONE monetization spine for the next 30 days: ${rec[0] ? PROGRAMS[rec[0]].label : "Email Funnel"} (do not multitask).`);
+      lines.push(`2) Create 3 content pillars: (a) Problem, (b) Proof, (c) Process. Draft 30 hooks (1/day).`);
+      lines.push(`3) Build a simple “bio link” plan: 1 CTA only (e.g., Free checklist → email).`);
+      if(!hasEmail){
+        lines.push(`4) Build email capture: one landing page + one welcome email + one offer page (minimum viable funnel).`);
+      } else {
+        lines.push(`4) Improve email capture: tighten CTA, add 3-email sequence (Day 0, Day 2, Day 5).`);
+      }
+
+      // Week 2: Revenue channel
+      lines.push(`\nWEEK 2 — Install a Revenue Channel`);
+      if(profile.goal === "quick_cash" || profile.identity === "operator"){
+        lines.push(`1) Create a UGC pitch kit (1 page): niche, examples, rates, turnaround time.`);
+        lines.push(`2) Pitch 10 brands/day for 5 days OR apply to 20 UGC job boards/marketplaces (off-platform).`);
+        lines.push(`3) Standardize delivery: script template + shoot checklist + revision policy.`);
+      } else if(profile.goal === "commerce" || profile.identity === "commerce"){
+        lines.push(`1) Pick 10 products to demo/review (your own or affiliate).`);
+        lines.push(`2) Film 10 short demos (15–25 sec) using: Hook → Demo → Proof → CTA.`);
+        lines.push(`3) Add one “buyers guide” email freebie to capture leads (product list + tips).`);
+      } else if(profile.goal === "high_ticket" || profile.identity === "authority"){
+        lines.push(`1) Package ONE paid offer: a 60–90 min session or a 2-week sprint (clear outcome).`);
+        lines.push(`2) Create proof assets: 3 case examples (even personal/prototype).`);
+        lines.push(`3) Record 5 authority videos: “mistakes,” “framework,” “diagnostic,” “case,” “offer invite.”`);
+      } else {
+        lines.push(`1) Build ONE digital product MVP (template/mini-ebook/mini-course).`);
+        lines.push(`2) Price it simply (e.g., $29–$79) and write a clear sales page: problem → promise → proof → price → CTA.`);
+        lines.push(`3) Record 7 videos that drive to one CTA: “Get the free checklist / get the template.”`);
+      }
+
+      // Week 3: Optimization
+      lines.push(`\nWEEK 3 — Optimize Conversion (Not Views)`);
+      lines.push(`1) Track: profile clicks, email opt-ins, sales, and one “best performing hook.”`);
+      lines.push(`2) Improve the top 3 videos by rewriting the first 2 seconds + CTA overlay.`);
+      if(!hasDigital && (profile.goal === "scale_10k" || profile.identity === "builder")){
+        lines.push(`3) Add a product ladder: Free → $29–$79 → $199–$499 (optional later).`);
+      }
+      if(!hasShop && (profile.goal === "commerce" || profile.identity === "commerce")){
+        lines.push(`3) Set up TikTok Shop path or an alternative checkout link with trackable UTM tags.`);
+      }
+      if(hasServices && profile.time !== "very_high"){
+        lines.push(`4) Productize delivery: templates, intake form, and a repeatable session structure to reduce workload.`);
+      }
+
+      // Week 4: Scale
+      lines.push(`\nWEEK 4 — Scale the Working Channel`);
+      lines.push(`1) Double down on the ONE channel producing revenue (don’t add new ones yet).`);
+      lines.push(`2) Create a 2-week content sprint: 10 videos repeating the best hook with new examples.`);
+      lines.push(`3) Add proof: testimonials, screenshots, before/after, results stories.`);
+      lines.push(`4) If you have email: run a mini-launch (3 emails over 5 days). If not: run a “lead magnet week.”`);
+
+      // Misfit-driven training focus
+      if(alerts.length){
+        lines.push(`\nFOCUS GAPS DETECTED`);
+        alerts.slice(0,5).forEach((a,i)=> lines.push(`${i+1}) ${a}`));
+      }
+
+      // Closing
+      lines.push(`\nSUCCESS RULE`);
+      lines.push(`Views are a vanity metric. Conversion + ownership are the real business metrics.`);
+      return lines.join("\n");
+    }
+
+    // -----------------------------
+    // Offer notes
+    // -----------------------------
+    function offerNotes(profile, sel){
+      const hasEmail = sel.includes("email");
+      const hasDigital = sel.includes("digital");
+      const hasServices = sel.includes("services");
+      const hasShop = sel.includes("shop");
+
+      let note = "";
+      if(profile.identity === "builder"){
+        note = "As a Digital Asset Builder, your monetization should center on a product ladder: free lead magnet → paid template/ebook/course → optional coaching. Keep TikTok as the traffic engine, not the paycheck.";
+      } else if(profile.identity === "authority"){
+        note = "As an Authority Positioner, your product is trust. Lead with diagnosis content, then invite into a paid transformation. Avoid random offers that weaken positioning.";
+      } else if(profile.identity === "commerce"){
+        note = "As a Hybrid Commerce Influencer, your edge is buyer intent. Build repeat purchases by capturing emails and creating evergreen buyers guides.";
+      } else if(profile.identity === "operator"){
+        note = "As a Cash Flow Operator, your fastest path is paid creation (UGC) + small deals. Then convert to leverage by packaging your best workflows into a product.";
+      } else {
+        note = "As an Exposure-Seeker, your momentum comes from consistency and entertainment. Stabilize income by adding one owned asset (email or product) so virality becomes compounding revenue.";
+      }
+
+      const warn = [];
+      if(!hasEmail && (hasDigital || hasShop || hasServices)){
+        warn.push("You have monetization assets but no ownership channel (email). Add email capture to multiply conversion and repeat sales.");
+      }
+      if(profile.goal === "scale_10k" && (!hasDigital || !hasEmail)){
+        warn.push("To scale sustainably, you typically need digital products + email. Otherwise income depends on platform volatility.");
+      }
+      if(profile.goal === "quick_cash" && (!hasServices && !sel.includes("ugc"))){
+        warn.push("For faster cash flow, add UGC or services while you build products in parallel.");
+      }
+      return { note, warn };
+    }
+
+    // -----------------------------
+    // Labels
+    // -----------------------------
+    function goalLabel(g){
+      return ({
+        quick_cash:"Quick Cash Flow",
+        steady_income:"Steady Income",
+        scale_10k:"Scale to $10K+",
+        high_ticket:"High-Ticket Authority",
+        commerce:"Commerce Dominance"
+      })[g] || g;
+    }
+
+    // -----------------------------
+    // Render
+    // -----------------------------
+    function setBars(fit, control, stability, scale){
+      $("barFit").style.width = pct(fit);
+      $("barControl").style.width = pct(control);
+      $("barStability").style.width = pct(stability);
+      $("barScale").style.width = pct(scale);
+    }
+
+    function currency(n){
+      const v = Math.max(0, n);
+      return "$" + Math.round(v).toLocaleString();
+    }
+
+    function simToText(sim){
+      const lines = [];
+      lines.push(`COUNTRY MODEL: ${sim.country}`);
+      lines.push(`- Creator Rewards: ${currency(sim.rewards)}`);
+      lines.push(`- LIVE Gifts:      ${currency(sim.live)}`);
+      lines.push(`- TikTok Shop:     ${currency(sim.shop)}`);
+      lines.push(`- Affiliate:       ${currency(sim.affiliate)}`);
+      lines.push(`- Sponsorships:    ${currency(sim.sponsorship)}`);
+      lines.push(`- UGC:             ${currency(sim.ugc)}`);
+      lines.push(`- Services:        ${currency(sim.services)}`);
+      lines.push(`- Digital Products:${currency(sim.digital)}`);
+      lines.push(`------------------------------------------------`);
+      lines.push(`ESTIMATED TOTAL:   ${currency(sim.total)}`);
+      lines.push(`(This is a planning simulation, not a guarantee.)`);
+      return lines.join("\n");
+    }
+
+    function run(){
+      const profile = {
+        country: $("country").value,
+        goal: $("goal").value,
+        identity: $("identity").value,
+        time: $("time").value,
+        followers: parseInt($("followers").value || "0", 10),
+        views: parseInt($("views").value || "0", 10),
+        niche: $("niche").value,
+        risk: $("risk").value
+      };
+
+      const sel = selectedPrograms();
+      if(sel.length === 0){
+        toast("Select at least 1 program to diagnose.");
+        return;
+      }
+
+      // update header tags
+      $("modelTag").textContent = `Model: ${COUNTRY[profile.country].name}`;
+      $("lastRun").textContent = `Last run: ${nowStamp()}`;
+
+      // scores
+      const s = computeScores(profile, sel);
+      $("kpiFit").textContent = pct(s.fit);
+      $("kpiFitSub").textContent = s.fit >= 80 ? "Strong alignment" : s.fit >= 60 ? "Mostly aligned" : s.fit >= 40 ? "Mixed alignment" : "Misaligned — needs restructure";
+      $("kpiControl").textContent = pct(s.controlPct);
+      $("kpiStability").textContent = pct(s.stabilityPct);
+      $("kpiScale").textContent = pct(s.scalePct);
+      setBars(s.fit, s.controlPct, s.stabilityPct, s.scalePct);
+
+      // archetype match
+      const arch = ARCHETYPES[profile.identity];
+      const archText = `${arch.name} — ${arch.note}`;
+      $("archSummary").textContent = archText;
+
+      // recommendation
+      const rec = recommendedStack(profile);
+      const recUl = $("recStack");
+      recUl.innerHTML = "";
+      rec.forEach((k,i)=>{
+        const li = document.createElement("li");
+        li.textContent = `${i+1}) ${PROGRAMS[k].label} — ${PROGRAMS[k].notes}`;
+        recUl.appendChild(li);
+      });
+
+      // misfits
+      const alerts = misfitAlerts(profile, sel);
+      const misUl = $("misfits");
+      misUl.innerHTML = "";
+      if(alerts.length){
+        $("noMisfit").style.display = "none";
+        alerts.forEach(a=>{
+          const li = document.createElement("li");
+          li.textContent = a;
+          misUl.appendChild(li);
+        });
+      } else {
+        $("noMisfit").style.display = "block";
+      }
+
+      // simulation
+      const sim = simulateRevenue(profile.country, profile, sel);
+      $("simSummary").textContent = `Based on your selected programs and a simplified country model (${COUNTRY[profile.country].name}), your estimated monthly range clusters around ${currency(sim.total)}.`;
+      $("simTable").textContent = simToText(sim);
+
+      // roadmap
+      const plan = roadmap(profile, sel, rec, alerts);
+      $("roadmap").textContent = plan;
+
+      // offer notes + funnel warning
+      const on = offerNotes(profile, sel);
+      $("offerNotes").textContent = on.note;
+
+      const warnBox = $("funnelWarn");
+      if(on.warn.length){
+        warnBox.style.display = "block";
+        warnBox.textContent = "Funnel Warning: " + on.warn.join(" ");
+      } else {
+        warnBox.style.display = "none";
+        warnBox.textContent = "";
+      }
+
+      // Save last run for export
+      window.__last = { profile, sel, scores:s, arch:archText, rec, alerts, sim, plan, offer:on };
+      toast("Diagnostic complete.");
+    }
+
+    // -----------------------------
+    // Export
+    // -----------------------------
+    function buildFullReport(){
+      const last = window.__last;
+      if(!last) return "Run Diagnostic first to generate a report.";
+      const { profile, sel, scores, rec, alerts, sim, plan, arch, offer } = last;
+
+      const lines = [];
+      lines.push("TIKTOK MONETIZATION DIAGNOSTIC REPORT");
+      lines.push("============================================================");
+      lines.push(`Generated: ${nowStamp()}`);
+      lines.push("");
+      lines.push("CREATOR PROFILE");
+      lines.push(`- Country Model: ${COUNTRY[profile.country].name}`);
+      lines.push(`- Primary Outcome: ${goalLabel(profile.goal)}`);
+      lines.push(`- Identity Type: ${ARCHETYPES[profile.identity].name}`);
+      lines.push(`- Weekly Time: ${profile.time}`);
+      lines.push(`- Followers: ${profile.followers.toLocaleString()}`);
+      lines.push(`- Monthly Views: ${profile.views.toLocaleString()}`);
+      lines.push(`- Niche: ${profile.niche}`);
+      lines.push(`- Risk Tolerance: ${profile.risk}`);
+      lines.push("");
+      lines.push("CURRENT PROGRAM STACK (Selected)");
+      sel.forEach((k,i)=> lines.push(`${i+1}) ${PROGRAMS[k].label}`));
+      lines.push("");
+      lines.push("DIAGNOSTIC SCORES");
+      lines.push(`- Fit Score: ${pct(scores.fit)}`);
+      lines.push(`- Control Score: ${pct(scores.controlPct)}`);
+      lines.push(`- Stability Score: ${pct(scores.stabilityPct)}`);
+      lines.push(`- Scalability Score: ${pct(scores.scalePct)}`);
+      lines.push("");
+      lines.push("BEST-FIT ARCHETYPE SUMMARY");
+      lines.push(arch);
+      lines.push("");
+      lines.push("RECOMMENDED PROGRAM COMBINATION (Next 30–90 Days)");
+      rec.forEach((k,i)=> lines.push(`${i+1}) ${PROGRAMS[k].label} — ${PROGRAMS[k].notes}`));
+      lines.push("");
+      lines.push("MISFIT ALERTS");
+      if(alerts.length) alerts.forEach((a,i)=> lines.push(`${i+1}) ${a}`));
+      else lines.push("No major misfit signals detected.");
+      lines.push("");
+      lines.push("COUNTRY MODEL SIMULATION (Monthly)");
+      lines.push(simToText(sim));
+      lines.push("");
+      lines.push("OFFER & FUNNEL NOTES");
+      lines.push(offer.note);
+      if(offer.warn.length){
+        lines.push("Warnings:");
+        offer.warn.forEach((w,i)=> lines.push(`${i+1}) ${w}`));
+      }
+      lines.push("");
+      lines.push("TRAINING ROADMAP (30 DAYS)");
+      lines.push(plan);
+      lines.push("");
+      lines.push("END OF REPORT");
+      return lines.join("\n");
+    }
+
+    // -----------------------------
+    // Save/Load local
+    // -----------------------------
+    const LS_KEY = "tiktok_monetization_diagnostic_v1";
+    function snapshot(){
+      return {
+        country: $("country").value,
+        goal: $("goal").value,
+        identity: $("identity").value,
+        time: $("time").value,
+        followers: $("followers").value,
+        views: $("views").value,
+        niche: $("niche").value,
+        risk: $("risk").value,
+        checks: Object.keys(PROGRAMS).reduce((acc,k)=>{
+          acc[k] = $(PROGRAMS[k].id).checked;
+          return acc;
+        }, {})
+      };
+    }
+    function applySnap(s){
+      if(!s) return;
+      $("country").value = s.country || "US";
+      $("goal").value = s.goal || "steady_income";
+      $("identity").value = s.identity || "builder";
+      $("time").value = s.time || "med";
+      $("followers").value = s.followers || "";
+      $("views").value = s.views || "";
+      $("niche").value = s.niche || "business";
+      $("risk").value = s.risk || "med";
+      if(s.checks){
+        Object.keys(PROGRAMS).forEach(k=>{
+          $(PROGRAMS[k].id).checked = !!s.checks[k];
+        });
+      }
+      $("modelTag").textContent = `Model: ${COUNTRY[$("country").value].name}`;
+    }
+
+    // -----------------------------
+    // Buttons
+    // -----------------------------
+    $("btnRun").addEventListener("click", run);
+
+    $("btnClear").addEventListener("click", ()=>{
+      // Clear inputs
+      $("country").value = "US";
+      $("goal").value = "steady_income";
+      $("identity").value = "builder";
+      $("time").value = "med";
+      $("followers").value = "";
+      $("views").value = "";
+      $("niche").value = "business";
+      $("risk").value = "med";
+      Object.keys(PROGRAMS).forEach(k=> $(PROGRAMS[k].id).checked = false);
+
+      // Clear outputs
+      $("kpiFit").textContent = "—";
+      $("kpiFitSub").textContent = "Run diagnostic to score.";
+      $("kpiControl").textContent = "—";
+      $("kpiStability").textContent = "—";
+      $("kpiScale").textContent = "—";
+      setBars(0,0,0,0);
+      $("archSummary").textContent = "—";
+      $("recStack").innerHTML = "";
+      $("misfits").innerHTML = "";
+      $("noMisfit").style.display = "none";
+      $("simSummary").textContent = "—";
+      $("simTable").textContent = "Run diagnostic to generate simulation.";
+      $("roadmap").textContent = "Run diagnostic to generate a training plan.";
+      $("offerNotes").textContent = "—";
+      $("funnelWarn").style.display = "none";
+      $("funnelWarn").textContent = "";
+      $("lastRun").textContent = "Not run yet";
+      $("modelTag").textContent = "Model: USA";
+      window.__last = null;
+      toast("Cleared.");
+    });
+
+    $("btnExport").addEventListener("click", ()=>{
+      copyText(buildFullReport());
+    });
+
+    $("btnCopyAll").addEventListener("click", ()=>{
+      copyText(buildFullReport());
+    });
+
+    $("btnCopySim").addEventListener("click", ()=>{
+      if(!window.__last) return toast("Run Diagnostic first.");
+      copyText(simToText(window.__last.sim));
+    });
+
+    $("btnCopyRoadmap").addEventListener("click", ()=>{
+      if(!window.__last) return toast("Run Diagnostic first.");
+      copyText(window.__last.plan);
+    });
+
+    $("btnSaveLocal").addEventListener("click", ()=>{
+      const snap = snapshot();
+      localStorage.setItem(LS_KEY, JSON.stringify(snap));
+      toast("Saved to browser.");
+    });
+
+    $("btnLoadLocal").addEventListener("click", ()=>{
+      const s = localStorage.getItem(LS_KEY);
+      if(!s) return toast("No saved profile found.");
+      try{
+        applySnap(JSON.parse(s));
+        toast("Loaded.");
+      }catch(e){
+        toast("Load failed.");
+      }
+    });
+
+    $("btnLoadExample").addEventListener("click", ()=>{
+      const example = {
+        country:"MY",
+        goal:"scale_10k",
+        identity:"builder",
+        time:"med",
+        followers:"25000",
+        views:"600000",
+        niche:"business",
+        risk:"med",
+        checks:{
+          rewards:false,
+          live:false,
+          shop:false,
+          sponsor:true,
+          ugc:false,
+          digital:true,
+          email:true,
+          affiliate:true,
+          services:false
+        }
+      };
+      // map checks keys to PROGRAMS keys
+      const snap = {
+        country: example.country,
+        goal: example.goal,
+        identity: example.identity,
+        time: example.time,
+        followers: example.followers,
+        views: example.views,
+        niche: example.niche,
+        risk: example.risk,
+        checks: {}
+      };
+      Object.keys(PROGRAMS).forEach(k=>{
+        snap.checks[k] = !!example.checks[k];
+      });
+      applySnap(snap);
+      toast("Sample loaded.");
+    });
+
+    // Update model tag on country change
+    $("country").addEventListener("change", ()=>{
+      $("modelTag").textContent = `Model: ${COUNTRY[$("country").value].name}`;
+    });
+
+    // Initialize defaults
+    applySnap({
+      country:"US",
+      goal:"steady_income",
+      identity:"builder",
+      time:"med",
+      followers:"",
+      views:"",
+      niche:"business",
+      risk:"med",
+      checks:{}
+    });
+  </script>
+</body>
+</html>
